@@ -893,7 +893,7 @@ public:
         sEluna->OnInviteMember(group, guid);
     }
 
-    void OnRemoveMember(Group* group, ObjectGuid guid, RemoveMethod method, ObjectGuid kicker, const char* reason) override
+    void OnRemoveMember(Group* group, ObjectGuid guid, RemoveMethod method, ObjectGuid /* kicker */, const char* /* reason */) override
     {
         sEluna->OnRemoveMember(group, guid, method);
     }
