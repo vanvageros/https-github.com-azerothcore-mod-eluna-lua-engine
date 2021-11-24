@@ -274,7 +274,7 @@ public:
         object->elunaEvents = nullptr;
     }
 
-    void OnWorldObjectSetMap(WorldObject* object, Map* map) override
+    void OnWorldObjectSetMap(WorldObject* object, Map* /*map*/) override
     {
         //if (auto elunaEvents = GetElunaEvents(object))
         //    delete elunaEvents;
@@ -304,7 +304,7 @@ public:
             elunaEvents->Update(diff);*/
 
         object->elunaEvents->Update(diff);
-    }    
+    }
 };
 
 class Eluna_PetScript : public PetScript
