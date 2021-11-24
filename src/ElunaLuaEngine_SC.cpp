@@ -826,7 +826,7 @@ public:
         sEluna->OnAddMember(guild, player, plRank);
     }
 
-    void OnRemoveMember(Guild* guild, Player* player, bool isDisbanding, bool isKicked) override
+    void OnRemoveMember(Guild* guild, Player* player, bool isDisbanding, bool /*isKicked*/) override
     {
         sEluna->OnRemoveMember(guild, player, isDisbanding);
     }
