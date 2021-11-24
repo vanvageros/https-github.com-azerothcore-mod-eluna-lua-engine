@@ -234,7 +234,7 @@ public:
         return false;
     }
 
-    bool OnQuestReward(Player* player, GameObject* go, Quest const* quest, uint32 opt)
+    bool OnQuestReward(Player* player, GameObject* go, Quest const* quest, uint32 opt) override
     {
         if (sEluna->OnQuestAccept(player, go, quest))
             return false;
