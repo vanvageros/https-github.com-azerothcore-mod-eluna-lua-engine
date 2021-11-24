@@ -48,6 +48,87 @@
 //    }
 //}
 
+class Eluna_AllMapScript : public AllMapScript
+{
+public:
+    Eluna_AllMapScript() : AllMapScript("Eluna_AllMapScript") { }
+
+    void OnBeforeCreateInstanceScript(InstanceMap* instanceMap, InstanceScript* instanceData, bool /*load*/, std::string /*data*/, uint32 /*completedEncounterMask*/) override
+    {
+        instanceData = sEluna->GetInstanceData(instanceMap);
+    }
+
+    void OnDestroyInstance(MapInstanced* /*mapInstanced*/, Map* map) override
+    {
+        sEluna->FreeInstanceId(map->GetInstanceId());
+    }
+
+    void OnCreateMap(Map* map) override
+    {
+        sEluna->OnCreate(map);
+    }
+
+    void OnDestroyMap(Map* map) override
+    {
+        sEluna->OnDestroy(map);
+    }
+
+    void OnPlayerEnterAll(Map* map, Player* player) override
+    {
+        sEluna->OnPlayerEnter(map, player);
+    }
+
+    void OnPlayerLeaveAll(Map* map, Player* player) override
+    {
+        sEluna->OnPlayerLeave(map, player);
+    }
+
+    void OnMapUpdate(Map* map, uint32 diff) override
+    {
+        sEluna->OnUpdate(map, diff);
+    }
+};
+
+class Eluna_AreaTriggerScript : public AreaTriggerScript
+{
+public:
+    Eluna_AreaTriggerScript() : AreaTriggerScript("Eluna_AreaTriggerScript") { }
+
+    bool OnTrigger(Player* player, AreaTrigger const* trigger) override
+    {
+        if (sEluna->OnAreaTrigger(player, trigger))
+            return false;
+
+        return true;
+    }
+};
+
+class Eluna_AuctionHouseScript : public AuctionHouseScript
+{
+public:
+    Eluna_AuctionHouseScript() : AuctionHouseScript("Eluna_AuctionHouseScript") { }
+
+    void OnAuctionAdd(AuctionHouseObject* ah, AuctionEntry* entry) override
+    {
+        sEluna->OnAdd(ah, entry);
+    }
+
+    void OnAuctionRemove(AuctionHouseObject* ah, AuctionEntry* entry) override
+    {
+        sEluna->OnRemove(ah, entry);
+    }
+
+    void OnAuctionSuccessful(AuctionHouseObject* ah, AuctionEntry* entry) override
+    {
+        sEluna->OnSuccessful(ah, entry);
+    }
+
+    void OnAuctionExpire(AuctionHouseObject* ah, AuctionEntry* entry) override
+    {
+        sEluna->OnExpire(ah, entry);
+    }
+};
+
 class Eluna_BGScript : public BGScript
 {
 public:
@@ -158,6 +239,22 @@ public:
     }
 };
 
+class Eluna_GameEventScript : public GameEventScript
+{
+public:
+    Eluna_GameEventScript() : GameEventScript("Eluna_GameEventScript") { }
+
+    void OnEventStart(uint16 eventID)
+    {
+        sEluna->OnGameEventStart(eventID);
+    }
+
+    void OnEventStop(uint16 eventID)
+    {
+        sEluna->OnGameEventStop(eventID);
+    }
+};
+
 class Eluna_GameObjectScript : public GameObjectScript
 {
 public:
@@ -252,58 +349,169 @@ public:
     }
 };
 
-class Eluna_WorldObjectScript : public WorldObjectScript
+class Eluna_GroupScript : public GroupScript
 {
 public:
-    Eluna_WorldObjectScript() : WorldObjectScript("Eluna_WorldObjectScript") { }
+    Eluna_GroupScript() : GroupScript("Eluna_GroupScript") { }
 
-    void OnWorldObjectDestroy(WorldObject* object) override
+    void OnAddMember(Group* group, ObjectGuid guid) override
     {
-        /*if (auto elunaEvents = GetElunaEvents(object))
-            delete elunaEvents;
-
-        AddElunaEvents(object, nullptr);*/
-
-        delete object->elunaEvents;
-        object->elunaEvents = nullptr;
+        sEluna->OnAddMember(group, guid);
     }
 
-    void OnWorldObjectCreate(WorldObject* object) override
+    void OnInviteMember(Group* group, ObjectGuid guid) override
     {
-        //AddElunaEvents(object, nullptr);
-        object->elunaEvents = nullptr;
+        sEluna->OnInviteMember(group, guid);
     }
 
-    void OnWorldObjectSetMap(WorldObject* object, Map* /*map*/) override
+    void OnRemoveMember(Group* group, ObjectGuid guid, RemoveMethod method, ObjectGuid /* kicker */, const char* /* reason */) override
     {
-        //if (auto elunaEvents = GetElunaEvents(object))
-        //    delete elunaEvents;
-
-        //// On multithread replace this with a pointer to map's Eluna pointer stored in a map
-        //AddElunaEvents(object, new ElunaEventProcessor(&Eluna::GEluna, object));
-
-        delete object->elunaEvents;
-        // On multithread replace this with a pointer to map's Eluna pointer stored in a map
-        object->elunaEvents = new ElunaEventProcessor(&Eluna::GEluna, object);
+        sEluna->OnRemoveMember(group, guid, method);
     }
 
-    void OnWorldObjectResetMap(WorldObject* object) override
+    void OnChangeLeader(Group* group, ObjectGuid newLeaderGuid, ObjectGuid oldLeaderGuid) override
     {
-        /*if (auto elunaEvents = GetElunaEvents(object))
-            delete elunaEvents;
-
-        AddElunaEvents(object, nullptr);*/
-
-        delete object->elunaEvents;
-        object->elunaEvents = nullptr;
+        sEluna->OnChangeLeader(group, newLeaderGuid, oldLeaderGuid);
     }
 
-    void OnWorldObjectUpdate(WorldObject* object, uint32 diff) override
+    void OnDisband(Group* group) override
     {
-        /*if (auto elunaEvents = GetElunaEvents(object))
-            elunaEvents->Update(diff);*/
+        sEluna->OnDisband(group);
+    }
+};
 
-        object->elunaEvents->Update(diff);
+class Eluna_GuildScript : public GuildScript
+{
+public:
+    Eluna_GuildScript() : GuildScript("Eluna_GuildScript") { }
+
+    void OnAddMember(Guild* guild, Player* player, uint8& plRank) override
+    {
+        sEluna->OnAddMember(guild, player, plRank);
+    }
+
+    void OnRemoveMember(Guild* guild, Player* player, bool isDisbanding, bool /*isKicked*/) override
+    {
+        sEluna->OnRemoveMember(guild, player, isDisbanding);
+    }
+
+    void OnMOTDChanged(Guild* guild, const std::string& newMotd) override
+    {
+        sEluna->OnMOTDChanged(guild, newMotd);
+    }
+
+    void OnInfoChanged(Guild* guild, const std::string& newInfo) override
+    {
+        sEluna->OnInfoChanged(guild, newInfo);
+    }
+
+    void OnCreate(Guild* guild, Player* leader, const std::string& name) override
+    {
+        sEluna->OnCreate(guild, leader, name);
+    }
+
+    void OnDisband(Guild* guild) override
+    {
+        sEluna->OnDisband(guild);
+    }
+
+    void OnMemberWitdrawMoney(Guild* guild, Player* player, uint32& amount, bool isRepair) override
+    {
+        sEluna->OnMemberWitdrawMoney(guild, player, amount, isRepair);
+    }
+
+    void OnMemberDepositMoney(Guild* guild, Player* player, uint32& amount) override
+    {
+        sEluna->OnMemberDepositMoney(guild, player, amount);
+    }
+
+    void OnItemMove(Guild* guild, Player* player, Item* pItem, bool isSrcBank, uint8 srcContainer, uint8 srcSlotId,
+        bool isDestBank, uint8 destContainer, uint8 destSlotId) override
+    {
+        sEluna->OnItemMove(guild, player, pItem, isSrcBank, srcContainer, srcSlotId, isDestBank, destContainer, destSlotId);
+    }
+
+    void OnEvent(Guild* guild, uint8 eventType, ObjectGuid::LowType playerGuid1, ObjectGuid::LowType playerGuid2, uint8 newRank) override
+    {
+        sEluna->OnEvent(guild, eventType, playerGuid1, playerGuid2, newRank);
+    }
+
+    void OnBankEvent(Guild* guild, uint8 eventType, uint8 tabId, ObjectGuid::LowType playerGuid, uint32 itemOrMoney, uint16 itemStackCount, uint8 destTabId) override
+    {
+        sEluna->OnBankEvent(guild, eventType, tabId, playerGuid, itemOrMoney, itemStackCount, destTabId);
+    }
+};
+
+class Eluna_ItemScript : public ItemScript
+{
+public:
+    Eluna_ItemScript() : ItemScript("Eluna_ItemScript") { }
+
+    bool OnQuestAccept(Player* player, Item* item, Quest const* quest) override
+    {
+        if (sEluna->OnQuestAccept(player, item, quest))
+            return false;
+
+        return true;
+    }
+
+    bool OnUse(Player* player, Item* item, SpellCastTargets const& targets) override
+    {
+        if (!sEluna->OnUse(player, item, targets))
+            return true;
+
+        return false;
+    }
+
+    bool OnExpire(Player* player, ItemTemplate const* proto) override
+    {
+        if (sEluna->OnExpire(player, proto))
+            return false;
+
+        return true;
+    }
+
+    bool OnRemove(Player* player, Item* item) override
+    {
+        if (sEluna->OnRemove(player, item))
+            return false;
+
+        return true;
+    }
+
+    void OnGossipSelect(Player* player, Item* item, uint32 sender, uint32 action) override
+    {
+        sEluna->HandleGossipSelectOption(player, item, sender, action, "");
+    }
+
+    void OnGossipSelectCode(Player* player, Item* item, uint32 sender, uint32 action, const char* code) override
+    {
+        sEluna->HandleGossipSelectOption(player, item, sender, action, code);
+    }
+};
+
+class Eluna_LootScript : public LootScript
+{
+public:
+    Eluna_LootScript() : LootScript("Eluna_LootScript") { }
+
+    void OnLootMoney(Player* player, uint32 gold) override
+    {
+        sEluna->OnLootMoney(player, gold);
+    }
+};
+
+class Eluna_MiscScript : public MiscScript
+{
+public:
+    Eluna_MiscScript() : MiscScript("Eluna_MiscScript") { }
+
+    void GetDialogStatus(Player* player, Object* questgiver) override
+    {
+        if (questgiver->GetTypeId() == TYPEID_GAMEOBJECT)
+            sEluna->GetDialogStatus(player, questgiver->ToGameObject());
+        else if (questgiver->GetTypeId() == TYPEID_UNIT)
+            sEluna->GetDialogStatus(player, questgiver->ToCreature());
     }
 };
 
@@ -544,17 +752,46 @@ public:
     }
 };
 
-class Eluna_MiscScript : public MiscScript
+class Eluna_ServerScript : public ServerScript
 {
 public:
-    Eluna_MiscScript() : MiscScript("Eluna_MiscScript") { }
+    Eluna_ServerScript() : ServerScript("Eluna_ServerScript") { }
 
-    void GetDialogStatus(Player* player, Object* questgiver) override
+    bool CanPacketSend(WorldSession* session, WorldPacket& packet) override
     {
-        if (questgiver->GetTypeId() == TYPEID_GAMEOBJECT)
-            sEluna->GetDialogStatus(player, questgiver->ToGameObject());
-        else if (questgiver->GetTypeId() == TYPEID_UNIT)
-            sEluna->GetDialogStatus(player, questgiver->ToCreature());
+        if (!sEluna->OnPacketSend(session, packet))
+            return false;
+
+        return true;
+    }
+
+    bool CanPacketReceive(WorldSession* session, WorldPacket& packet) override
+    {
+        if (!sEluna->OnPacketReceive(session, packet))
+            return false;
+
+        return true;
+    }
+};
+
+class Eluna_SpellSC : public SpellSC
+{
+public:
+    Eluna_SpellSC() : SpellSC("Eluna_SpellSC") { }
+
+    void OnDummyEffect(WorldObject* caster, uint32 spellID, SpellEffIndex effIndex, GameObject* gameObjTarget) override
+    {
+        sEluna->OnDummyEffect(caster, spellID, effIndex, gameObjTarget);
+    }
+
+    void OnDummyEffect(WorldObject* caster, uint32 spellID, SpellEffIndex effIndex, Creature* creatureTarget) override
+    {
+        sEluna->OnDummyEffect(caster, spellID, effIndex, creatureTarget);
+    }
+
+    void OnDummyEffect(WorldObject* caster, uint32 spellID, SpellEffIndex effIndex, Item* itemTarget) override
+    {
+        sEluna->OnDummyEffect(caster, spellID, effIndex, itemTarget);
     }
 };
 
@@ -572,15 +809,101 @@ public:
     }
 };
 
-class Eluna_LootScript : public LootScript
+class Eluna_VehicleScript : public VehicleScript
 {
 public:
-    Eluna_LootScript() : LootScript("Eluna_LootScript") { }
+    Eluna_VehicleScript() : VehicleScript("Eluna_VehicleScript") { }
 
-    void OnLootMoney(Player* player, uint32 gold) override
+    void OnInstall(Vehicle* veh) override
     {
-        sEluna->OnLootMoney(player, gold);
-    }    
+        sEluna->OnInstall(veh);
+    }
+
+    void OnUninstall(Vehicle* veh) override
+    {
+        sEluna->OnUninstall(veh);
+    }
+
+    void OnInstallAccessory(Vehicle* veh, Creature* accessory) override
+    {
+        sEluna->OnInstallAccessory(veh, accessory);
+    }
+
+    void OnAddPassenger(Vehicle* veh, Unit* passenger, int8 seatId) override
+    {
+        sEluna->OnAddPassenger(veh, passenger, seatId);
+    }
+
+    void OnRemovePassenger(Vehicle* veh, Unit* passenger) override
+    {
+        sEluna->OnRemovePassenger(veh, passenger);
+    }
+};
+
+class Eluna_WeatherScript : public WeatherScript
+{
+public:
+    Eluna_WeatherScript() : WeatherScript("Eluna_WeatherScript") { }
+
+    void OnChange(Weather* weather, WeatherState state, float grade) override
+    {
+        sEluna->OnChange(weather, weather->GetZone(), state, grade);
+    }
+};
+
+class Eluna_WorldObjectScript : public WorldObjectScript
+{
+public:
+    Eluna_WorldObjectScript() : WorldObjectScript("Eluna_WorldObjectScript") { }
+
+    void OnWorldObjectDestroy(WorldObject* object) override
+    {
+        /*if (auto elunaEvents = GetElunaEvents(object))
+            delete elunaEvents;
+
+        AddElunaEvents(object, nullptr);*/
+
+        delete object->elunaEvents;
+        object->elunaEvents = nullptr;
+    }
+
+    void OnWorldObjectCreate(WorldObject* object) override
+    {
+        //AddElunaEvents(object, nullptr);
+        object->elunaEvents = nullptr;
+    }
+
+    void OnWorldObjectSetMap(WorldObject* object, Map* /*map*/) override
+    {
+        //if (auto elunaEvents = GetElunaEvents(object))
+        //    delete elunaEvents;
+
+        //// On multithread replace this with a pointer to map's Eluna pointer stored in a map
+        //AddElunaEvents(object, new ElunaEventProcessor(&Eluna::GEluna, object));
+
+        delete object->elunaEvents;
+        // On multithread replace this with a pointer to map's Eluna pointer stored in a map
+        object->elunaEvents = new ElunaEventProcessor(&Eluna::GEluna, object);
+    }
+
+    void OnWorldObjectResetMap(WorldObject* object) override
+    {
+        /*if (auto elunaEvents = GetElunaEvents(object))
+            delete elunaEvents;
+
+        AddElunaEvents(object, nullptr);*/
+
+        delete object->elunaEvents;
+        object->elunaEvents = nullptr;
+    }
+
+    void OnWorldObjectUpdate(WorldObject* object, uint32 diff) override
+    {
+        /*if (auto elunaEvents = GetElunaEvents(object))
+            elunaEvents->Update(diff);*/
+
+        object->elunaEvents->Update(diff);
+    }
 };
 
 class Eluna_WorldScript : public WorldScript
@@ -645,352 +968,29 @@ public:
     }
 };
 
-class Eluna_AllMapScript : public AllMapScript
-{
-public:
-    Eluna_AllMapScript() : AllMapScript("Eluna_AllMapScript") { }
-
-    void OnBeforeCreateInstanceScript(InstanceMap* instanceMap, InstanceScript* instanceData, bool /*load*/, std::string /*data*/, uint32 /*completedEncounterMask*/) override
-    {
-        instanceData = sEluna->GetInstanceData(instanceMap);
-    }
-
-    void OnDestroyInstance(MapInstanced* /*mapInstanced*/, Map* map) override
-    {
-        sEluna->FreeInstanceId(map->GetInstanceId());
-    }
-
-    void OnCreateMap(Map* map) override
-    {
-        sEluna->OnCreate(map);
-    }
-
-    void OnDestroyMap(Map* map) override
-    {
-        sEluna->OnDestroy(map);
-    }
-
-    void OnPlayerEnterAll(Map* map, Player* player) override
-    {
-        sEluna->OnPlayerEnter(map, player);
-    }
-
-    void OnPlayerLeaveAll(Map* map, Player* player) override
-    {
-        sEluna->OnPlayerLeave(map, player);
-    }
-
-    void OnMapUpdate(Map* map, uint32 diff) override
-    {
-        sEluna->OnUpdate(map, diff);
-    }
-};
-
-class Eluna_ItemScript : public ItemScript
-{
-public:
-    Eluna_ItemScript() : ItemScript("Eluna_ItemScript") { }
-
-    bool OnQuestAccept(Player* player, Item* item, Quest const* quest) override
-    {
-        if (sEluna->OnQuestAccept(player, item, quest))
-            return false;
-
-        return true;
-    }
-
-    bool OnUse(Player* player, Item* item, SpellCastTargets const& targets) override
-    {
-        if (!sEluna->OnUse(player, item, targets))
-            return true;
-
-        return false;
-    }
-
-    bool OnExpire(Player* player, ItemTemplate const* proto) override
-    {
-        if (sEluna->OnExpire(player, proto))
-            return false;
-
-        return true;
-    }
-
-    bool OnRemove(Player* player, Item* item) override
-    {
-        if (sEluna->OnRemove(player, item))
-            return false;
-
-        return true;
-    }
-
-    void OnGossipSelect(Player* player, Item* item, uint32 sender, uint32 action) override
-    {
-        sEluna->HandleGossipSelectOption(player, item, sender, action, "");
-    }
-
-    void OnGossipSelectCode(Player* player, Item* item, uint32 sender, uint32 action, const char* code) override
-    {
-        sEluna->HandleGossipSelectOption(player, item, sender, action, code);
-    }
-};
-
-class Eluna_AreaTriggerScript : public AreaTriggerScript
-{
-public:
-    Eluna_AreaTriggerScript() : AreaTriggerScript("Eluna_AreaTriggerScript") { }
-
-    bool OnTrigger(Player* player, AreaTrigger const* trigger) override
-    {
-        if (sEluna->OnAreaTrigger(player, trigger))
-            return false;
-
-        return true;
-    }
-};
-
-class Eluna_WeatherScript : public WeatherScript
-{
-public:
-    Eluna_WeatherScript() : WeatherScript("Eluna_WeatherScript") { }
-
-    void OnChange(Weather* weather, WeatherState state, float grade) override
-    {
-        sEluna->OnChange(weather, weather->GetZone(), state, grade);
-    }
-};
-
-class Eluna_AuctionHouseScript : public AuctionHouseScript
-{
-public:
-    Eluna_AuctionHouseScript() : AuctionHouseScript("Eluna_AuctionHouseScript") { }
-
-    void OnAuctionAdd(AuctionHouseObject* ah, AuctionEntry* entry) override
-    {
-        sEluna->OnAdd(ah, entry);
-    }
-
-    void OnAuctionRemove(AuctionHouseObject* ah, AuctionEntry* entry) override
-    {
-        sEluna->OnRemove(ah, entry);
-    }
-
-    void OnAuctionSuccessful(AuctionHouseObject* ah, AuctionEntry* entry) override
-    {
-        sEluna->OnSuccessful(ah, entry);
-    }
-
-    void OnAuctionExpire(AuctionHouseObject* ah, AuctionEntry* entry) override
-    {
-        sEluna->OnExpire(ah, entry);
-    }
-};
-
-class Eluna_VehicleScript : public VehicleScript
-{
-public:
-    Eluna_VehicleScript() : VehicleScript("Eluna_VehicleScript") { }
-
-    void OnInstall(Vehicle* veh) override
-    {
-        sEluna->OnInstall(veh);
-    }
-
-    void OnUninstall(Vehicle* veh) override
-    {
-        sEluna->OnUninstall(veh);
-    }
-
-    void OnInstallAccessory(Vehicle* veh, Creature* accessory) override
-    {
-        sEluna->OnInstallAccessory(veh, accessory);
-    }
-
-    void OnAddPassenger(Vehicle* veh, Unit* passenger, int8 seatId) override
-    {
-        sEluna->OnAddPassenger(veh, passenger, seatId);
-    }
-
-    void OnRemovePassenger(Vehicle* veh, Unit* passenger) override
-    {
-        sEluna->OnRemovePassenger(veh, passenger);
-    }
-};
-
-class Eluna_GuildScript : public GuildScript
-{
-public:
-    Eluna_GuildScript() : GuildScript("Eluna_GuildScript") { }
-
-    void OnAddMember(Guild* guild, Player* player, uint8& plRank) override
-    {
-        sEluna->OnAddMember(guild, player, plRank);
-    }
-
-    void OnRemoveMember(Guild* guild, Player* player, bool isDisbanding, bool /*isKicked*/) override
-    {
-        sEluna->OnRemoveMember(guild, player, isDisbanding);
-    }
-
-    void OnMOTDChanged(Guild* guild, const std::string& newMotd) override
-    {
-        sEluna->OnMOTDChanged(guild, newMotd);
-    }
-
-    void OnInfoChanged(Guild* guild, const std::string& newInfo) override
-    {
-        sEluna->OnInfoChanged(guild, newInfo);
-    }
-
-    void OnCreate(Guild* guild, Player* leader, const std::string& name) override
-    {
-        sEluna->OnCreate(guild, leader, name);
-    }
-
-    void OnDisband(Guild* guild) override
-    {
-        sEluna->OnDisband(guild);
-    }
-
-    void OnMemberWitdrawMoney(Guild* guild, Player* player, uint32& amount, bool isRepair) override
-    {
-        sEluna->OnMemberWitdrawMoney(guild, player, amount, isRepair);
-    }
-
-    void OnMemberDepositMoney(Guild* guild, Player* player, uint32& amount) override
-    {
-        sEluna->OnMemberDepositMoney(guild, player, amount);
-    }
-
-    void OnItemMove(Guild* guild, Player* player, Item* pItem, bool isSrcBank, uint8 srcContainer, uint8 srcSlotId,
-        bool isDestBank, uint8 destContainer, uint8 destSlotId) override
-    {
-        sEluna->OnItemMove(guild, player, pItem, isSrcBank, srcContainer, srcSlotId, isDestBank, destContainer, destSlotId);
-    }
-
-    void OnEvent(Guild* guild, uint8 eventType, ObjectGuid::LowType playerGuid1, ObjectGuid::LowType playerGuid2, uint8 newRank) override
-    {
-        sEluna->OnEvent(guild, eventType, playerGuid1, playerGuid2, newRank);
-    }
-
-    void OnBankEvent(Guild* guild, uint8 eventType, uint8 tabId, ObjectGuid::LowType playerGuid, uint32 itemOrMoney, uint16 itemStackCount, uint8 destTabId) override
-    {
-        sEluna->OnBankEvent(guild, eventType, tabId, playerGuid, itemOrMoney, itemStackCount, destTabId);
-    }
-};
-
-class Eluna_GroupScript : public GroupScript
-{
-public:
-    Eluna_GroupScript() : GroupScript("Eluna_GroupScript") { }
-
-    void OnAddMember(Group* group, ObjectGuid guid) override
-    {
-        sEluna->OnAddMember(group, guid);
-    }
-
-    void OnInviteMember(Group* group, ObjectGuid guid) override
-    {
-        sEluna->OnInviteMember(group, guid);
-    }
-
-    void OnRemoveMember(Group* group, ObjectGuid guid, RemoveMethod method, ObjectGuid /* kicker */, const char* /* reason */) override
-    {
-        sEluna->OnRemoveMember(group, guid, method);
-    }
-
-    void OnChangeLeader(Group* group, ObjectGuid newLeaderGuid, ObjectGuid oldLeaderGuid) override
-    {
-        sEluna->OnChangeLeader(group, newLeaderGuid, oldLeaderGuid);
-    }
-
-    void OnDisband(Group* group) override
-    {
-        sEluna->OnDisband(group);
-    }
-};
-
-class Eluna_GameEventScript : public GameEventScript
-{
-public:
-    Eluna_GameEventScript() : GameEventScript("Eluna_GameEventScript") { }
-
-    void OnEventStart(uint16 eventID)
-    {
-        sEluna->OnGameEventStart(eventID);
-    }
-
-    void OnEventStop(uint16 eventID)
-    {
-        sEluna->OnGameEventStop(eventID);
-    }
-};
-
-class Eluna_ServerScript : public ServerScript
-{
-public:
-    Eluna_ServerScript() : ServerScript("Eluna_ServerScript") { }
-
-    bool CanPacketSend(WorldSession* session, WorldPacket& packet) override
-    {
-        if (!sEluna->OnPacketSend(session, packet))
-            return false;
-
-        return true;
-    }
-
-    bool CanPacketReceive(WorldSession* session, WorldPacket& packet) override
-    {
-        if (!sEluna->OnPacketReceive(session, packet))
-            return false;
-
-        return true;
-    }
-};
-
-class Eluna_SpellSC : public SpellSC
-{
-public:
-    Eluna_SpellSC() : SpellSC("Eluna_SpellSC") { }
-
-    void OnDummyEffect(WorldObject* caster, uint32 spellID, SpellEffIndex effIndex, GameObject* gameObjTarget) override
-    {
-        sEluna->OnDummyEffect(caster, spellID, effIndex, gameObjTarget);
-    }
-
-    void OnDummyEffect(WorldObject* caster, uint32 spellID, SpellEffIndex effIndex, Creature* creatureTarget) override
-    {
-        sEluna->OnDummyEffect(caster, spellID, effIndex, creatureTarget);
-    }
-
-    void OnDummyEffect(WorldObject* caster, uint32 spellID, SpellEffIndex effIndex, Item* itemTarget) override
-    {
-        sEluna->OnDummyEffect(caster, spellID, effIndex, itemTarget);
-    }
-};
-
 // Group all custom scripts
 void AddSC_ElunaLuaEngine()
 {
+    new Eluna_AllMapScript();
+    new Eluna_AreaTriggerScript();
+    new Eluna_AuctionHouseScript();
     new Eluna_BGScript();
     new Eluna_CommandSC();
     new Eluna_CreatureScript();
+    new Eluna_GameEventScript();
     new Eluna_GameObjectScript();
-    new Eluna_WorldObjectScript();
+    new Eluna_GroupScript();
+    new Eluna_GuildScript();
+    new Eluna_ItemScript();
+    new Eluna_LootScript();
+    new Eluna_MiscScript();
     new Eluna_PetScript();
     new Eluna_PlayerScript();
-    new Eluna_MiscScript();
-    new Eluna_UnitScript();
-    new Eluna_LootScript();
-    new Eluna_WorldScript();
-    new Eluna_AllMapScript();
-    new Eluna_ItemScript();
-    new Eluna_AreaTriggerScript();
-    new Eluna_WeatherScript();
-    new Eluna_AuctionHouseScript();
-    new Eluna_VehicleScript();
-    new Eluna_GuildScript();
-    new Eluna_GroupScript();
-    new Eluna_GameEventScript();
     new Eluna_ServerScript();
     new Eluna_SpellSC();
+    new Eluna_UnitScript();
+    new Eluna_VehicleScript();
+    new Eluna_WeatherScript();
+    new Eluna_WorldObjectScript();
+    new Eluna_WorldScript();
 }
