@@ -657,9 +657,12 @@ public:
         sEluna->OnGiveXP(player, amount, victim);
     }
 
-    void OnReputationChange(Player* player, uint32 factionID, int32& standing, bool incremental) override
+    bool OnReputationChange(Player* player, uint32 factionID, int32& standing, bool incremental) override
     {
-        sEluna->OnReputationChange(player, factionID, standing, incremental);
+        if (!sEluna->OnReputationChange(player, factionID, standing, incremental))
+            return false;
+
+        return true;
     }
 
     void OnDuelRequest(Player* target, Player* challenger) override
