@@ -659,10 +659,7 @@ public:
 
     bool OnReputationChange(Player* player, uint32 factionID, int32& standing, bool incremental) override
     {
-        if (!sEluna->OnReputationChange(player, factionID, standing, incremental))
-            return false;
-
-        return true;
+        return sEluna->OnReputationChange(player, factionID, standing, incremental);
     }
 
     void OnDuelRequest(Player* target, Player* challenger) override
